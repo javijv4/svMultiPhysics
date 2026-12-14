@@ -4,7 +4,7 @@
 #include "ActiveStressLandNiederer.h"
 
 void ActiveStressLandNiederer::read_model_specific_parameters(
-    const ActiveStressModelParameters &params) {
+    const MaterialModelParameters &params) {
   ActiveStressODE::read_model_specific_parameters(params);
 
   // Read a scalar parameter and raise a ParseException if it violates the

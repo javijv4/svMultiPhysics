@@ -9,7 +9,7 @@
 #include <cmath>
 
 void ActiveStressRegazzoni::read_model_specific_parameters(
-    const ActiveStressModelParameters &params) {
+    const MaterialModelParameters &params) {
   Kbasic = params.get_scalar("Kbasic");
   Koff = params.get_scalar("Koff");
   Q = params.get_scalar("Q");

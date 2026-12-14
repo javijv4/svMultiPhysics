@@ -109,7 +109,7 @@ bool supports_active_stress(const consts::EquationType eq_type);
  *    @ref compute_active_tension_derivative_local, defining the initial
  *    condition, time evolution, active tension and its partial derivative with
  *    respect to the fiber stretch, respectively, for a single node.
- * 3. Create a new class derived from @ref ActiveStressModelParameters to store
+ * 3. Create a new class derived from @ref MaterialModelParameters to store
  *    the parameters specific to the new active stress model.
  * 4. Override the methods @ref get_parameters,
  *    @ref read_model_specific_parameters and
@@ -280,7 +280,7 @@ public:
   /**
    * @brief Construct an instance of model parameters for this model.
    */
-  virtual std::unique_ptr<ActiveStressModelParameters>
+  virtual std::unique_ptr<MaterialModelParameters>
   get_parameters() const = 0;
 
   /**
@@ -395,7 +395,7 @@ protected:
    * parameters specific to the concrete model they implement.
    */
   virtual void
-  read_model_specific_parameters(const ActiveStressModelParameters &params) = 0;
+  read_model_specific_parameters(const MaterialModelParameters &params) = 0;
 
   /**
    * @brief Distribute model parameters to all parallel processes.

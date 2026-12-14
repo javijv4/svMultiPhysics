@@ -4,7 +4,7 @@
 #include "ActiveStressODE.h"
 
 void ActiveStressODE::read_model_specific_parameters(
-    const ActiveStressModelParameters &params) {
+    const MaterialModelParameters &params) {
   const std::string solver_str = params.get_string("ODE_solver");
 
   if (solver_str == "FE") {

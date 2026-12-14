@@ -21,9 +21,9 @@ public:
   static inline const std::string label = "UniformSteady";
 
   /// Model parameters class.
-  class Parameters : public ActiveStressModelParameters {
+  class Parameters : public MaterialModelParameters {
   public:
-    Parameters() : ActiveStressModelParameters(label) {
+    Parameters() : MaterialModelParameters(label) {
       constexpr bool required = true;
 
       add_parameter("Value", 0.0, required);
@@ -41,7 +41,7 @@ public:
   /**
    * @brief Construct an instance of model parameters.
    */
-  virtual std::unique_ptr<ActiveStressModelParameters>
+  virtual std::unique_ptr<MaterialModelParameters>
   get_parameters() const override {
     return std::make_unique<Parameters>();
   }
@@ -51,7 +51,7 @@ protected:
    * @brief Read model parameters from a parameter object.
    */
   virtual void read_model_specific_parameters(
-      const ActiveStressModelParameters &params) override;
+      const MaterialModelParameters &params) override;
 
   /**
    * @brief Distribute model parameters to all parallel processes.

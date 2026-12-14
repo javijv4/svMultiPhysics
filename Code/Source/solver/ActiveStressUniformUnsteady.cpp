@@ -14,7 +14,7 @@ void ActiveStressUniformUnsteady::init(const unsigned int tnNo) {
 }
 
 void ActiveStressUniformUnsteady::read_model_specific_parameters(
-    const ActiveStressModelParameters &params) {
+    const MaterialModelParameters &params) {
   ramp = params.get_bool("Ramp");
   temporal_values_file_path = params.get_string("Temporal_values_file_path");
 }

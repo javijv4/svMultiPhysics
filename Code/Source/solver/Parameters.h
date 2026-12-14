@@ -14,10 +14,12 @@
 #include <sstream>
 #include <string>
 #include <tuple>
+#include <type_traits>
 #include <variant>
 #include <vector>
 
 #include "Vector.h"
+#include "factory.h"
 
 #include "Core/Exception.h"
 #include "tinyxml2.h"
@@ -1439,19 +1441,20 @@ protected:
   bool value_set = false;
 };
 
-/// @brief Parameters for a generic active stress model.
+/// @brief Parameters of a single material model.
 ///
-/// This class is meant to be inherited from to implement parameters for
-/// specific active stress models. Derived classes will mostly have to call
-/// add_parameter in their constructor to define the model-specific parameters.
+/// This class is meant to be inherited from to implement the parameters of
+/// specific material models (e.g. a hyperelastic or an active stress model).
+/// Derived classes will mostly have to call add_parameter in their constructor
+/// to define the model-specific parameters.
 ///
 /// In the XML file, this class, and the classes derived from it, correspond to
-/// the element <Model_name> within the <Active_stress> element, where
-/// Model_name is the name of a concrete active stress model.
-class ActiveStressModelParameters : public ParameterLists {
+/// the element <Model_name> within a material element (e.g. <Active_stress>),
+/// where Model_name is the name of a concrete material model.
+class MaterialModelParameters : public ParameterLists {
 public:
   /// Constructor.
-  ActiveStressModelParameters(const std::string &xml_element_name_);
+  MaterialModelParameters(const std::string &xml_element_name_);
 
   /// Return whether the parameters represented by this object were defined.
   bool defined() const { return value_set; }
@@ -1475,7 +1478,7 @@ public:
     auto parameter = double_parameters.find(label);
     svmp::check<svmp::FE::InvalidArgumentException>(
         parameter != double_parameters.end(),
-        "Active stress model parameter '" + label + "' not found.");
+        "Material model parameter '" + label + "' not found.");
 
     parameter->second.value_ = value;
     parameter->second.value_set_ = true;
@@ -1530,18 +1533,35 @@ protected:
   bool value_set = false;
 };
 
-/// @brief Parameters for active stress models.
+/// @brief Parameters of one category of material model (e.g. active stress).
 ///
-/// This class stores all the parameters related to active stress, including
-/// e.g. the name of the specific selected model. The parameters specific to an
-/// individual model are managed by the class @ref ActiveStressModelParameters,
-/// of which this class owns an instance for every registered model.
+/// Stores the name of the selected model, given by the <Model> element, and
+/// owns an instance of @ref MaterialModelParameters for every model registered
+/// in the factory of the category, so that adding a model requires no change
+/// to the parser.
 ///
-/// In the XML file, this class corresponds to the <Active_stress> element.
-class ActiveStressParameters : public ParameterLists {
+/// A category may define parameters common to all its models by deriving from
+/// this class: plain parameters are registered with set_parameter in the
+/// derived constructor, and child elements with their own content are handled
+/// by overriding set_category_element.
+///
+/// In the XML file, this class corresponds to the element of the category
+/// (e.g. <Active_stress>).
+class MaterialParameters : public ParameterLists {
 public:
-  /// Constructor.
-  ActiveStressParameters();
+  /// Constructor. Creates the parameters of every model registered in
+  /// Factory<ModelBase>.
+  template <class ModelBase>
+  MaterialParameters(const std::string &xml_element_name_,
+                     std::type_identity<ModelBase>)
+      : MaterialParameters(xml_element_name_) {
+    Factory<ModelBase>::visit(
+        [this](const std::string &name, const ModelBase &model) {
+          models.emplace(name, model.get_parameters());
+        });
+  }
+
+  virtual ~MaterialParameters() = default;
 
   /// Return whether the parameters represented by this object were defined.
   bool defined() const { return value_set; }
@@ -1555,6 +1575,49 @@ public:
   /// Get the name of the selected model. Throws an exception if it has not been
   /// set.
   std::string get_model_name() const;
+
+  /// Get the parameters for a given model.
+  const MaterialModelParameters &
+  get_parameters(const std::string &model_name) const;
+
+  /// Name of the XML element for this object.
+  const std::string xml_element_name;
+
+protected:
+  /// Constructor registering the parameters common to all categories.
+  MaterialParameters(const std::string &xml_element_name_);
+
+  /// Set the value of a child element of the category that is neither a model
+  /// nor a plain parameter. Returns whether the element was handled.
+  virtual bool set_category_element(const tinyxml2::XMLElement *xml_elem) {
+    return false;
+  }
+
+  /// Print the parameters common to the models of the category.
+  virtual void print_category_parameters() const {}
+
+  /// Parameter for the model name.
+  Parameter<std::string> model_name;
+
+  /// Model parameters. Keys are the model names, as registered in the factory
+  /// of the category.
+  std::map<std::string, std::unique_ptr<MaterialModelParameters>> models;
+
+  /// Flag indicating whether the values of the parameters stored in this
+  /// object have been set.
+  bool value_set = false;
+};
+
+/// @brief Parameters for active stress models.
+///
+/// Adds to @ref MaterialParameters the parameters common to all active stress
+/// models.
+///
+/// In the XML file, this class corresponds to the <Active_stress> element.
+class ActiveStressParameters : public MaterialParameters {
+public:
+  /// Constructor.
+  ActiveStressParameters();
 
   /// Get the active tension coefficient along fibers.
   double get_eta_f() const;
@@ -1575,16 +1638,13 @@ public:
   /// Get whether the fiber stretch rate passed to the model is set to zero.
   bool get_disable_force_strain_rate_feedback() const;
 
-  /// Get the parameters for a given active stress model.
-  const ActiveStressModelParameters &
-  get_parameters(const std::string &model_name) const;
-
   /// Name of the XML element for this object.
   static const std::string xml_element_name;
 
 protected:
-  /// Parameter for the model name.
-  Parameter<std::string> model_name;
+  bool set_category_element(const tinyxml2::XMLElement *xml_elem) override;
+
+  void print_category_parameters() const override;
 
   /// Parameter selecting whether the state of the active stress model is
   /// updated within the nonlinear iterations of the mechanics problem.
@@ -1600,15 +1660,6 @@ protected:
 
   /// Parameters for the directional distribution of active tension.
   DirectionalDistributionParameters directional_distribution;
-
-  /// Active stress model parameters. Keys are the model names, as registered
-  /// in the @ref ActiveStressModelFactory.
-  std::map<std::string, std::unique_ptr<ActiveStressModelParameters>>
-      active_stress_models;
-
-  /// Flag indicating whether the values of the parameters stored in this
-  /// object have been set.
-  bool value_set = false;
 };
 
 /// @brief The DomainParameters class stores parameters for the XML

@@ -106,9 +106,9 @@ public:
    * Classes derived from ActiveStressODE one should declare their own
    * Parameters class, deriving from ActiveStressODE::parameters.
    */
-  class Parameters : public ActiveStressModelParameters {
+  class Parameters : public MaterialModelParameters {
   public:
-    Parameters(const std::string &label) : ActiveStressModelParameters(label) {
+    Parameters(const std::string &label) : MaterialModelParameters(label) {
       constexpr bool required = true;
 
       add_parameter("ODE_solver", std::string("FE"), required);
@@ -131,7 +131,7 @@ protected:
    * @brief Read model parameters from a parameter object.
    */
   virtual void read_model_specific_parameters(
-      const ActiveStressModelParameters &params) override;
+      const MaterialModelParameters &params) override;
 
   /**
    * @brief Distribute model parameters to all parallel processes.

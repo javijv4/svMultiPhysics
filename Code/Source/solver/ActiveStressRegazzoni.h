@@ -93,9 +93,9 @@ public:
    * Declares the parameters required by the model. All parameters are
    * marked as required, and omitting a parameter will cause a parse error.
    */
-  class Parameters : public ActiveStressModelParameters {
+  class Parameters : public MaterialModelParameters {
   public:
-    Parameters() : ActiveStressModelParameters(label) {
+    Parameters() : MaterialModelParameters(label) {
       constexpr bool required = true;
 
       // Reference values: Regazzoni 2020 human body-temperature calibration,
@@ -134,7 +134,7 @@ public:
   /**
    * @brief Construct an instance of model parameters.
    */
-  virtual std::unique_ptr<ActiveStressModelParameters>
+  virtual std::unique_ptr<MaterialModelParameters>
   get_parameters() const override {
     return std::make_unique<Parameters>();
   }
@@ -144,7 +144,7 @@ protected:
    * @brief Read model parameters from a parameter object.
    */
   virtual void read_model_specific_parameters(
-      const ActiveStressModelParameters &params) override;
+      const MaterialModelParameters &params) override;
 
   /**
    * @brief Distribute model parameters to all parallel processes.

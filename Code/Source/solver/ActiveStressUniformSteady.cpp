@@ -4,7 +4,7 @@
 #include "ActiveStressUniformSteady.h"
 
 void ActiveStressUniformSteady::read_model_specific_parameters(
-    const ActiveStressModelParameters &params) {
+    const MaterialModelParameters &params) {
   value = params.get_scalar("Value");
 }
 

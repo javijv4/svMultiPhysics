@@ -1854,16 +1854,16 @@ void IonicModelParameters::set_values(const tinyxml2::XMLElement *xml_elem) {
 }
 
 //////////////////////////////////////////////////////////
-//              ActiveStressModelParameters             //
+//              MaterialModelParameters                 //
 //////////////////////////////////////////////////////////
 
-ActiveStressModelParameters::ActiveStressModelParameters(
+MaterialModelParameters::MaterialModelParameters(
     const std::string &xml_element_name_)
     : xml_element_name(xml_element_name_) {
   set_xml_element_name(xml_element_name_);
 }
 
-void ActiveStressModelParameters::print_parameters() const {
+void MaterialModelParameters::print_parameters() const {
   if (value_set) {
     std::cout << "\n"
               << xml_element_name << "\n"
@@ -1885,7 +1885,7 @@ void ActiveStressModelParameters::print_parameters() const {
   }
 }
 
-void ActiveStressModelParameters::set_values(
+void MaterialModelParameters::set_values(
     const tinyxml2::XMLElement *xml_elem) {
   using namespace tinyxml2;
 
@@ -1902,56 +1902,43 @@ void ActiveStressModelParameters::set_values(
 }
 
 //////////////////////////////////////////////////////////
-//                ActiveStressParameters                //
+//                  MaterialParameters                  //
 //////////////////////////////////////////////////////////
 
-const std::string ActiveStressParameters::xml_element_name = "Active_stress";
-
-ActiveStressParameters::ActiveStressParameters() {
+MaterialParameters::MaterialParameters(const std::string &xml_element_name_)
+    : xml_element_name(xml_element_name_) {
   constexpr bool required = true;
 
   model_name = Parameter<std::string>("Model", "", true);
 
   set_parameter("Model", "", required, model_name);
-  set_parameter("Implicit_state_coupling", false, !required,
-                implicit_state_coupling);
-  set_parameter("Calcium_scaling_factor", 1.0, !required,
-                calcium_scaling_factor);
-  set_parameter("Disable_force_strain_rate_feedback", false, !required,
-                disable_force_strain_rate_feedback);
-
-  ActiveStressFactory::visit(
-      [this](const std::string &name, const ActiveStress &model) {
-        active_stress_models.emplace(name, model.get_parameters());
-      });
 }
 
-void ActiveStressParameters::print_parameters() const {
+void MaterialParameters::print_parameters() const {
   if (value_set) {
     std::cout << "\n"
               << xml_element_name << "\n"
               << "---------------------------------\n";
 
-    for (const auto &[name, params] : active_stress_models) {
+    for (const auto &[name, params] : models) {
       params->print_parameters();
     }
 
-    directional_distribution.print_parameters();
+    print_category_parameters();
   }
 }
 
-void ActiveStressParameters::set_values(const tinyxml2::XMLElement *xml_elem) {
+void MaterialParameters::set_values(const tinyxml2::XMLElement *xml_elem) {
   using namespace tinyxml2;
 
   for (const XMLElement *item = xml_elem->FirstChildElement(); item != nullptr;
        item = item->NextSiblingElement()) {
     const std::string name = item->Value();
 
-    if (active_stress_models.count(name) > 0) {
-      active_stress_models.at(name)->set_values(item);
-    } else if (name == DirectionalDistributionParameters::xml_element_name_) {
-      directional_distribution.set_values(item);
-      directional_distribution.validate();
+    if (models.count(name) > 0) {
+      models.at(name)->set_values(item);
+    } else if (set_category_element(item)) {
+      continue;
     } else if (item->GetText() != nullptr) {
       auto value = item->GetText();
       try {
@@ -1971,13 +1958,57 @@ void ActiveStressParameters::set_values(const tinyxml2::XMLElement *xml_elem) {
   value_set = true;
 }
 
-std::string ActiveStressParameters::get_model_name() const {
+std::string MaterialParameters::get_model_name() const {
   if (!model_name.defined()) {
-    svmp::raise<svmp::ParseException>(
-        "Active stress model name is not defined.");
+    svmp::raise<svmp::ParseException>(xml_element_name +
+                                      " model name is not defined.");
   }
 
   return model_name.value();
+}
+
+const MaterialModelParameters &
+MaterialParameters::get_parameters(const std::string &model_name) const {
+  if (models.count(model_name) == 0) {
+    svmp::raise<svmp::FE::InvalidArgumentException>(
+        xml_element_name + " model '" + model_name + "' is not defined.");
+  }
+
+  return *models.at(model_name);
+}
+
+//////////////////////////////////////////////////////////
+//                ActiveStressParameters                //
+//////////////////////////////////////////////////////////
+
+const std::string ActiveStressParameters::xml_element_name = "Active_stress";
+
+ActiveStressParameters::ActiveStressParameters()
+    : MaterialParameters("Active_stress", std::type_identity<ActiveStress>{}) {
+  constexpr bool required = true;
+
+  set_parameter("Implicit_state_coupling", false, !required,
+                implicit_state_coupling);
+  set_parameter("Calcium_scaling_factor", 1.0, !required,
+                calcium_scaling_factor);
+  set_parameter("Disable_force_strain_rate_feedback", false, !required,
+                disable_force_strain_rate_feedback);
+}
+
+bool ActiveStressParameters::set_category_element(
+    const tinyxml2::XMLElement *xml_elem) {
+  if (xml_elem->Value() !=
+      DirectionalDistributionParameters::xml_element_name_) {
+    return false;
+  }
+
+  directional_distribution.set_values(xml_elem);
+  directional_distribution.validate();
+  return true;
+}
+
+void ActiveStressParameters::print_category_parameters() const {
+  directional_distribution.print_parameters();
 }
 
 double ActiveStressParameters::get_eta_f() const {
@@ -2002,16 +2033,6 @@ double ActiveStressParameters::get_calcium_scaling_factor() const {
 
 bool ActiveStressParameters::get_disable_force_strain_rate_feedback() const {
   return disable_force_strain_rate_feedback.value();
-}
-
-const ActiveStressModelParameters &
-ActiveStressParameters::get_parameters(const std::string &model_name) const {
-  if (active_stress_models.count(model_name) == 0) {
-    svmp::raise<svmp::FE::InvalidArgumentException>(
-        "Active stress model '" + model_name + "' is not defined.");
-  }
-
-  return *active_stress_models.at(model_name);
 }
 
 //////////////////////////////////////////////////////////

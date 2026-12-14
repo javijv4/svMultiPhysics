@@ -196,9 +196,9 @@ public:
   /// Parameter type defined by the concrete active-stress model.
   using Parameters = typename ConcreteModel::Parameters;
 
-  static_assert(std::is_base_of_v<ActiveStressModelParameters, Parameters>,
+  static_assert(std::is_base_of_v<MaterialModelParameters, Parameters>,
                 "ConcreteModel::Parameters must derive from "
-                "ActiveStressModelParameters");
+                "MaterialModelParameters");
 
   /**
    * @brief Configure a standalone trajectory test and load its reference CSV.

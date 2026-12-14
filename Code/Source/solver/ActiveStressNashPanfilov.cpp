@@ -4,7 +4,7 @@
 #include "ActiveStressNashPanfilov.h"
 
 void ActiveStressNashPanfilov::read_model_specific_parameters(
-    const ActiveStressModelParameters &params) {
+    const MaterialModelParameters &params) {
   ActiveStressODE::read_model_specific_parameters(params);
 
   epsilon_0 = params.get_scalar("epsilon_0");
