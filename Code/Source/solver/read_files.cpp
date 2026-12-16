@@ -7,7 +7,7 @@
 
 #include "Core/Exception.h"
 #include "FE/Common/FEException.h"
-#include "ActiveStress.h"
+#include "solid/mat_models/ActiveStress.h"
 #include "Fibers.h"
 #include "all_fun.h"
 #include "consts.h"

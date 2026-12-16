@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (c) Stanford University, The Regents of the University of California, and others.
 // SPDX-License-Identifier: BSD-3-Clause
 
-#include "ActiveStress.h"
+#include "solid/mat_models/ActiveStress.h"
 #include "CepMod.h"
 #include "ComMod.h"
 #include "Core/Exception.h"

@@ -4,7 +4,7 @@
 #include "post.h"
 #include "prestrain.h"
 
-#include "ActiveStress.h"
+#include "solid/mat_models/ActiveStress.h"
 #include "Core/Exception.h"
 #include "FE/Common/FEException.h"
 #include "math/DenseLinearAlgebra.h"

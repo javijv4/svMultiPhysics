@@ -4,7 +4,7 @@
 #ifndef ACTIVE_STRESS_ODE_H
 #define ACTIVE_STRESS_ODE_H
 
-#include "ActiveStress.h"
+#include "solid/mat_models/ActiveStress.h"
 
 /**
  * @brief Abstract ODE-based active stress model.

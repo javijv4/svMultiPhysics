@@ -24,7 +24,7 @@
 #include "SolutionStates.h"
 #include "Timer.h"
 #include "Vector.h"
-#include "ActiveStress.h"
+#include "solid/mat_models/ActiveStress.h"
 
 #include "DebugMsg.h"
 

@@ -4,13 +4,14 @@
 #ifndef MAT_MODELS_H 
 #define MAT_MODELS_H 
 
-#include "ActiveStress.h"
+#include "solid/mat_models/ActiveStress.h"
 #include "Array.h"
 #include "CepMod.h"
 #include "ComMod.h"
 #include "Tensor4.h"
 
 #include "mat_fun.h"
+#include "solid/mat_models/kinematics.h"
 
 #include "eigen3/Eigen/Core"
 #include "eigen3/Eigen/Dense"
@@ -40,11 +41,6 @@ void actv_strain(const ComMod& com_mod, const CepMod& cep_mod, const double gf,
 void cc_to_voigt(const int nsd, const Tensor4<double>& CC, Array<double>& Dm);
 
 void voigt_to_cc(const int nsd, const Array<double>& Dm, Tensor4<double>& CC);
-
-/// @brief Fiber directions at a Gauss point, one direction per column.
-template <int nsd>
-using FiberRef =
-    Eigen::Ref<const Eigen::Matrix<double, nsd, Eigen::Dynamic>>;
 
 /**
  * @brief Compute 2nd Piola-Kirchhoff stress and material stiffness tensors

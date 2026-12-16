@@ -4,7 +4,7 @@
 #ifndef ACTIVE_STRESS_TEST_HELPERS_H
 #define ACTIVE_STRESS_TEST_HELPERS_H
 
-#include "ActiveStress.h"
+#include "solid/mat_models/ActiveStress.h"
 #include "Core/Exception.h"
 #include "FE/Common/FEException.h"
 #include "Vector.h"

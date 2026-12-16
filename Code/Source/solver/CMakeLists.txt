@@ -288,13 +288,14 @@ set(CSRCS
   physics/electrophysiology/src/IonicModelFitzHughNagumo.h physics/electrophysiology/src/IonicModelFitzHughNagumo.cpp
   physics/electrophysiology/src/IonicModelTTP.h physics/electrophysiology/src/IonicModelTTP.cpp
 
-  ActiveStress.cpp
-  ActiveStressUniformSteady.cpp
-  ActiveStressUniformUnsteady.cpp
-  ActiveStressODE.cpp
-  ActiveStressNashPanfilov.cpp
-  ActiveStressRegazzoni.cpp
-  ActiveStressLandNiederer.cpp
+  physics/solid/include/solid/mat_models/kinematics.h
+  physics/solid/include/solid/mat_models/ActiveStress.h physics/solid/src/mat_models/active_stress/ActiveStress.cpp
+  physics/solid/src/mat_models/active_stress/ActiveStressUniformSteady.h physics/solid/src/mat_models/active_stress/ActiveStressUniformSteady.cpp
+  physics/solid/src/mat_models/active_stress/ActiveStressUniformUnsteady.h physics/solid/src/mat_models/active_stress/ActiveStressUniformUnsteady.cpp
+  physics/solid/src/mat_models/active_stress/ActiveStressODE.h physics/solid/src/mat_models/active_stress/ActiveStressODE.cpp
+  physics/solid/src/mat_models/active_stress/ActiveStressNashPanfilov.h physics/solid/src/mat_models/active_stress/ActiveStressNashPanfilov.cpp
+  physics/solid/src/mat_models/active_stress/ActiveStressRegazzoni.h physics/solid/src/mat_models/active_stress/ActiveStressRegazzoni.cpp
+  physics/solid/src/mat_models/active_stress/ActiveStressLandNiederer.h physics/solid/src/mat_models/active_stress/ActiveStressLandNiederer.cpp
 
   SPLIT.c
 
@@ -405,7 +406,8 @@ if(ENABLE_UNIT_TEST)
   add_executable(run_all_unit_tests ${CSRCS})
   target_compile_definitions(run_all_unit_tests PRIVATE SV_CMAKE_BUILD_TYPE="$<CONFIG>")
   target_include_directories(run_all_unit_tests PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}/physics/electrophysiology/src)
+    ${CMAKE_CURRENT_SOURCE_DIR}/physics/electrophysiology/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/physics/solid/src/mat_models/active_stress)
   
   if(SV_USE_TRILINOS)
     target_link_libraries(run_all_unit_tests ${Trilinos_LIBRARIES} ${Trilinos_TPL_LIBRARIES})

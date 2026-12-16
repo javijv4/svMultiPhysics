@@ -4,7 +4,7 @@
 #ifndef USTRUCT_H 
 #define USTRUCT_H 
 
-#include "ActiveStress.h"
+#include "solid/mat_models/ActiveStress.h"
 #include "ComMod.h"
 #include "SolutionStates.h"
 

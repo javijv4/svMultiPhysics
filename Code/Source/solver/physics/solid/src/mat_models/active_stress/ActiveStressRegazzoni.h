@@ -4,7 +4,7 @@
 #ifndef ACTIVE_STRESS_REGAZZONI_H
 #define ACTIVE_STRESS_REGAZZONI_H
 
-#include "ActiveStress.h"
+#include "solid/mat_models/ActiveStress.h"
 
 #include <array>
 

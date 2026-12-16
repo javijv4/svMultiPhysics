@@ -4,7 +4,7 @@
 #ifndef ACTIVE_STRESS_UNIFORM_STEADY_H
 #define ACTIVE_STRESS_UNIFORM_STEADY_H
 
-#include "ActiveStress.h"
+#include "solid/mat_models/ActiveStress.h"
 
 /**
  * @brief Uniform and steady active stress model.
