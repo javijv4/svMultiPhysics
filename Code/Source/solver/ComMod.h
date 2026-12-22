@@ -1667,6 +1667,14 @@ class ComMod {
 
     /// @brief Whether to save to VTK files
     bool saveVTK = false;
+    bool save_temporal_vtkhdf = false;
+    int vtkhdf_series_steps = 0;
+    std::string vtkhdf_series_name;
+    int vtkhdf_compression_level = 2;
+    bool report_vtk_output_timing = false;
+    double vtk_output_seconds = 0.0;
+    double vtk_writer_seconds = 0.0;
+    int vtk_files_written = 0;
 
     /// @brief Whether any file being saved
     bool savedOnce = false;

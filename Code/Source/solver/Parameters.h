@@ -1994,6 +1994,7 @@ class GeneralSimulationParameters : public ParameterLists
     Parameter<bool> save_averaged_results;
     Parameter<bool> save_domain_id_in_every_file;
     Parameter<bool> save_results_to_vtk_format;
+    Parameter<bool> report_vtk_output_timing;
     Parameter<bool> simulation_requires_remeshing;
     Parameter<bool> start_averaging_from_zero;
     Parameter<bool> verbose;
@@ -2011,8 +2012,10 @@ class GeneralSimulationParameters : public ParameterLists
     Parameter<int> start_saving_after_time_step;
     Parameter<int> starting_time_step;
     Parameter<int> number_of_time_steps;
+    Parameter<int> vtkhdf_compression_level;
 
     Parameter<std::string> name_prefix_of_saved_vtk_files;
+    Parameter<std::string> vtk_output_format;
     Parameter<std::string> restart_file_name; 
     Parameter<std::string> searched_file_name_to_trigger_stop; 
     Parameter<std::string> save_results_in_folder; 

@@ -3003,6 +3003,9 @@ GeneralSimulationParameters::GeneralSimulationParameters() {
                 save_results_in_folder);
   set_parameter("Save_results_to_VTK_format", false, required,
                 save_results_to_vtk_format);
+  set_parameter("VTK_output_format", "vtu", !required, vtk_output_format);
+  set_parameter("VTKHDF_compression_level", 2, !required, vtkhdf_compression_level);
+  set_parameter("Report_VTK_output_timing", false, !required, report_vtk_output_timing);
   set_parameter("Searched_file_name_to_trigger_stop", "", !required,
                 searched_file_name_to_trigger_stop);
   set_parameter("Simulation_initialization_file_path", "", !required,
@@ -3102,6 +3105,17 @@ void GeneralSimulationParameters::set_values(tinyxml2::XMLElement *xml_element,
         increment_in_saving_vtk_files.value() >= 1,
         "The GeneralSimulationParameters element "
         "'Increment_in_saving_VTK_files' must be greater than or equal to 1.");
+
+    const auto format = vtk_output_format.value();
+    svmp::check<svmp::ParseException>(format == "vtu" || format == "vtkhdf_temporal",
+        "'VTK_output_format' must be 'vtu' or 'vtkhdf_temporal'.");
+#ifndef SVMP_HAS_TEMPORAL_VTKHDF
+    svmp::check<svmp::ParseException>(format != "vtkhdf_temporal",
+        "'VTK_output_format' vtkhdf_temporal requires VTK 9.5 or newer with IOHDF and HDF5.");
+#endif
+    const auto level = vtkhdf_compression_level.value();
+    svmp::check<svmp::ParseException>(level >= 0 && level <= 9,
+        "'VTKHDF_compression_level' must be between 0 and 9.");
   }
 }
 

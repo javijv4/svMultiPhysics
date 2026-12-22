@@ -688,6 +688,7 @@ int main(int argc, char *argv[])
       finalize_linear_algebra(eq);
     }
 
+  vtk_xml::report_output_timing(simulation);
   MPI_Finalize();
   return 0;
 

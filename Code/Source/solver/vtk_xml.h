@@ -36,6 +36,7 @@ void write_vtu(ComMod& com_mod, mshType& lM, const std::string& fName);
 void write_vtu_debug(ComMod& com_mod, mshType& lM, const std::string& fName);
 
 void write_vtus(Simulation* simulation, const SolutionStates& solutions, const bool lAve);
+void report_output_timing(Simulation* simulation);
 
 };
 

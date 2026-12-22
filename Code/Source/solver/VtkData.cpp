@@ -2,11 +2,13 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 #include "VtkData.h"
+#include "vtkhdf_temporal.h"
 
 #include "Core/Exception.h"
 #include "FE/Common/FEException.h"
 
 #include <cstring>
+#include <filesystem>
 #include <string>
 
 #include <vtkCellArray.h>
@@ -23,6 +25,67 @@
 #include <vtkXMLPolyDataWriter.h>
 #include <vtkXMLUnstructuredGridReader.h>
 #include <vtkXMLUnstructuredGridWriter.h>
+
+#ifdef SVMP_HAS_TEMPORAL_VTKHDF
+#include <vtkCallbackCommand.h>
+#include <vtkHDFReader.h>
+#include <vtkHDFWriter.h>
+
+namespace {
+
+class VtkTemporalHdfData : public VtkVtuData {
+public:
+  VtkTemporalHdfData(const std::string& file_name, int compression_level, int series_step)
+      : VtkVtuData(file_name, false), compression_level_(compression_level),
+        series_step_(series_step) {}
+
+  void write() const override {
+    if (series_step_ > 0) {
+      vtkhdf_temporal::write_step(file_name_, vtk_ugrid, series_step_);
+      return;
+    }
+    svmp::check<svmp::CoreException>(!std::filesystem::exists(file_name_),
+        "Temporal VTKHDF file '" + file_name_ + "' already exists. Choose a fresh output folder or prefix.",
+        svmp::StatusCode::IOError);
+    const auto temporary = file_name_ + ".partial";
+    write_initial_grid(temporary);
+    vtkhdf_temporal::write_step(temporary, vtk_ugrid, 0);
+    std::filesystem::rename(temporary, file_name_);
+  }
+
+private:
+  void write_initial_grid(const std::string& path) const {
+    bool writer_error = false;
+    auto observer = vtkSmartPointer<vtkCallbackCommand>::New();
+    observer->SetClientData(&writer_error);
+    observer->SetCallback([](vtkObject*, unsigned long, void* data, void*) {
+      *static_cast<bool*>(data) = true;
+    });
+
+    auto writer = vtkSmartPointer<vtkHDFWriter>::New();
+    writer->AddObserver(vtkCommand::ErrorEvent, observer);
+    writer->SetInputDataObject(vtk_ugrid);
+    writer->SetFileName(path.c_str());
+    writer->SetCompressionLevel(compression_level_);
+    const int status = writer->Write();
+    const auto error_code = writer->GetErrorCode();
+    writer = nullptr;
+
+    // Some VTK versions return success even when HDF5 cannot create the file.
+    auto reader = vtkSmartPointer<vtkHDFReader>::New();
+    svmp::check<svmp::CoreException>(
+        status != 0 && !writer_error && error_code == vtkErrorCode::NoError &&
+            reader->CanReadFile(path.c_str()),
+        "Error writing the VTKHDF file '" + path + "'.",
+        svmp::StatusCode::IOError);
+  }
+
+  int compression_level_;
+  int series_step_;
+};
+
+} // namespace
+#endif
 
 void VtkData::read_file(const std::string &file_name) {
   file_name_ = file_name;
@@ -570,7 +633,18 @@ VtkData *VtkData::create_writer(const std::string &file_name) {
 
   svmp::raise<svmp::FE::InvalidArgumentException>(
       "Error in VtkData::create_writer: the file '" + file_name +
-      "' has the extension '" + file_ext + "', which is not 'vtp' or 'vtu'.");
+      "' has the unsupported extension '" + file_ext + "'.");
+}
+
+VtkData *VtkData::create_temporal_writer(const std::string& file_name,
+                                        int compression_level, int step) {
+#ifdef SVMP_HAS_TEMPORAL_VTKHDF
+  return new VtkTemporalHdfData(file_name, compression_level, step);
+#else
+  svmp::raise<svmp::CoreException>(
+      "Temporal VTKHDF output requires VTK 9.5 or newer with IOHDF and HDF5.",
+      svmp::StatusCode::IOError);
+#endif
 }
 
 VtkVtpData::VtkVtpData() { create_grid(); }

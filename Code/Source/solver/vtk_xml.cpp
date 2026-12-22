@@ -13,6 +13,7 @@
 #include "post.h"
 
 #include <iomanip>
+#include <memory>
 #include <sstream>
 #include <stdio.h>
 
@@ -930,6 +931,12 @@ void write_vtus(Simulation* simulation, const SolutionStates& solutions, const b
   auto& cm = com_mod.cm;
   auto& cm_mod = simulation->cm_mod;
   auto& cep_mod = simulation->cep_mod;
+  const bool report_timing = com_mod.report_vtk_output_timing;
+  const double output_start = report_timing ? MPI_Wtime() : 0.0;
+  const bool temporal = com_mod.save_temporal_vtkhdf && !lAve;
+  svmp::check<svmp::ParseException>(
+      !temporal || (!com_mod.mvMsh && !com_mod.rmsh.isReqd),
+      "Temporal VTKHDF output requires a fixed mesh.");
 
   bool lIbl = false;
   bool lD0  = false;
@@ -1490,25 +1497,33 @@ void write_vtus(Simulation* simulation, const SolutionStates& solutions, const b
 
   if (cm.slv(cm_mod)) {
     com_mod.savedOnce = true;
+    if (report_timing) {
+      com_mod.vtk_output_seconds += MPI_Wtime() - output_start;
+    }
     return; 
   }
 
   Array<double> tmpV(consts::maxNSD, nNo);
 
-  // Writing to vtu file (master only)
-  //
-  std::string fName;
-
-  if (com_mod.cTS > 1000 || lAve) {
-    fName = std::to_string(com_mod.cTS);
-  } else { 
-    std::ostringstream ss;
-    ss << std::setw(3) << std::setfill('0') << com_mod.cTS;
-    fName = ss.str();
+  // Select the visualization writer on the master rank.
+  std::unique_ptr<VtkData> vtk_writer;
+  if (temporal) {
+    const int series_step = com_mod.vtkhdf_series_steps;
+    if (series_step == 0) {
+      com_mod.vtkhdf_series_name = com_mod.saveName +
+          (com_mod.stFileFlag ? "_from_" + std::to_string(com_mod.cTS) : "") + ".vtkhdf";
+    }
+    vtk_writer.reset(VtkData::create_temporal_writer(com_mod.vtkhdf_series_name,
+        com_mod.vtkhdf_compression_level, series_step));
+  } else {
+    std::ostringstream name;
+    name << com_mod.saveName << "_";
+    if (!lAve) {
+      name << std::setw(3) << std::setfill('0');
+    }
+    name << com_mod.cTS << ".vtu";
+    vtk_writer.reset(VtkData::create_writer(name.str()));
   }
-
-  fName = com_mod.saveName + "_" + fName + ".vtu";
-  auto vtk_writer = VtkData::create_writer(fName);
 
   // No time field is assigned for time-averaged output.
   if (!lAve) {
@@ -1696,8 +1711,40 @@ void write_vtus(Simulation* simulation, const SolutionStates& solutions, const b
      }
      vtk_writer->set_element_data("EGHOST", tmpI);
   }
+  const double writer_start = report_timing ? MPI_Wtime() : 0.0;
   vtk_writer->write();
-  delete vtk_writer;
+  if (report_timing) {
+    com_mod.vtk_writer_seconds += MPI_Wtime() - writer_start;
+    if (!temporal || com_mod.vtkhdf_series_steps == 0) {
+      ++com_mod.vtk_files_written;
+    }
+  }
+  if (temporal) {
+    ++com_mod.vtkhdf_series_steps;
+  }
+  vtk_writer.reset();
+  if (report_timing) {
+    com_mod.vtk_output_seconds += MPI_Wtime() - output_start;
+  }
+}
+
+void report_output_timing(Simulation* simulation)
+{
+  const auto& com_mod = simulation->com_mod;
+  if (!com_mod.report_vtk_output_timing) {
+    return;
+  }
+
+  const auto& cm_mod = simulation->cm_mod;
+  const auto& cm = com_mod.cm;
+  double max_output_seconds = 0.0;
+  MPI_Reduce(&com_mod.vtk_output_seconds, &max_output_seconds, 1, MPI_DOUBLE,
+             MPI_MAX, cm_mod.master, cm.com());
+  if (cm.mas(cm_mod)) {
+    std::cout << "[VTK output] files=" << com_mod.vtk_files_written
+              << " output_seconds=" << max_output_seconds
+              << " writer_seconds=" << com_mod.vtk_writer_seconds << std::endl;
+  }
 }
 
 };

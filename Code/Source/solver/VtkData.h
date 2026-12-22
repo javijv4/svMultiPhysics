@@ -383,6 +383,10 @@ class VtkData {
      */
     static VtkData *create_writer(const std::string &file_name);
 
+    /// Create a writer for one saved step of a temporal VTKHDF file.
+    static VtkData *create_temporal_writer(const std::string& file_name,
+                                           int compression_level, int step);
+
   protected:
     /**
      * @brief Read the mesh data from a file.

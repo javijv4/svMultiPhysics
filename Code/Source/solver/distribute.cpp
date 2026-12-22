@@ -323,6 +323,8 @@ void distribute(Simulation* simulation)
     cm.bcast(cm_mod, &com_mod.saveAve);
     cm.bcast(cm_mod, &com_mod.alwaysSaveDomainID);
     cm.bcast(cm_mod, &com_mod.saveVTK);
+    cm.bcast(cm_mod, &com_mod.save_temporal_vtkhdf);
+    cm.bcast(cm_mod, &com_mod.report_vtk_output_timing);
     cm.bcast(cm_mod, &com_mod.bin2VTK);
 
     cm.bcast(cm_mod, &com_mod.mvMsh);

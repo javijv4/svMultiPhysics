@@ -154,9 +154,16 @@ find_package(LAPACK REQUIRED)
 #
 set(SV_VTK_COMPONENTS CommonCore CommonDataModel CommonMisc FiltersGeometry IOXML)
 if("${SV_LOCAL_VTK_PATH}" STREQUAL "")
-  find_package(VTK REQUIRED COMPONENTS ${SV_VTK_COMPONENTS})
+  find_package(VTK REQUIRED COMPONENTS ${SV_VTK_COMPONENTS} OPTIONAL_COMPONENTS IOHDF)
 else()
-  find_package(VTK PATHS ${SV_LOCAL_VTK_PATH} NO_DEFAULT_PATH REQUIRED COMPONENTS ${SV_VTK_COMPONENTS})
+  find_package(VTK PATHS ${SV_LOCAL_VTK_PATH} NO_DEFAULT_PATH REQUIRED COMPONENTS ${SV_VTK_COMPONENTS} OPTIONAL_COMPONENTS IOHDF)
+endif()
+
+if(VTK_IOHDF_FOUND AND TARGET VTK::hdf5 AND VTK_VERSION VERSION_GREATER_EQUAL 9.5)
+  add_compile_definitions(SVMP_HAS_TEMPORAL_VTKHDF)
+  list(APPEND VTK_LIBRARIES VTK::hdf5)
+else()
+  list(REMOVE_ITEM VTK_LIBRARIES VTK::IOHDF)
 endif()
 
 include(${VTK_USE_FILE})
@@ -215,6 +222,7 @@ set(CSRCS
   Simulation.h Simulation.cpp
   SimulationLogger.h
   VtkData.h VtkData.cpp
+  vtkhdf_temporal.h vtkhdf_temporal.cpp
 
   all_fun.h all_fun.cpp
   baf_ini.h baf_ini.cpp

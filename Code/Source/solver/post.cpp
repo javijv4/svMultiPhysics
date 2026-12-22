@@ -1313,6 +1313,7 @@ void ppbin2vtk(Simulation* simulation)
     }
   }
 
+  vtk_xml::report_output_timing(simulation);
   finalize(simulation);
   
   MPI_Finalize();
